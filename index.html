@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d42">
+  <title>Мой планировщик</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="scenery" aria-hidden="true">
+    <div class="landscape"><div class="waterfall"></div></div>
+  </div>
+
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-calendar" viewBox="0 0 24 24">
+      <rect x="3.5" y="5.5" width="17" height="15" rx="2"/>
+      <path d="M7.5 3.5v4m9-4v4m-13 2.5h17M8 14h2m4 0h2m-8 3h2"/>
+    </symbol>
+    <symbol id="icon-water" viewBox="0 0 24 24">
+      <path d="M3 8c2.25 0 2.25-2 4.5-2S9.75 8 12 8s2.25-2 4.5-2S18.75 8 21 8M3 13c2.25 0 2.25-2 4.5-2s2.25 2 4.5 2 2.25-2 4.5-2 2.25 2 4.5 2M3 18c2.25 0 2.25-2 4.5-2s2.25 2 4.5 2 2.25-2 4.5-2 2.25 2 4.5 2"/>
+    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24">
+      <path d="M5 7h14m-9-3h4m3 3-.7 12H7.7L7 7m3.5 3v6m3-6v6"/>
+    </symbol>
+    <symbol id="violet-flower" viewBox="0 0 12 12">
+      <path d="M6 5C.3 4.7 2.1-.6 5.8 2.7 9-1 11.8 3.7 7 5c5.3-1.1 6 3.4 2.4 3.4-.8 3.8-5.6 4.3-6.2.1C-.3 8 1 4.1 6 5Z" fill="var(--petal, #9360ad)"/>
+      <path d="M6 5.8C5.6 3.8 4.5 2.9 3.8 3.4m2.5 2.4c.5-1.7 1.4-2.7 2.4-2.3M6.3 6.2c.7.9.7 2.3.2 3" fill="none" stroke="#f0d7f4" stroke-width=".55"/>
+      <circle cx="6.1" cy="6.2" r=".9" fill="#f7d766"/>
+    </symbol>
+    <symbol id="violet-ring" viewBox="0 0 60 60">
+      <circle cx="30" cy="30" r="22.5" fill="none" stroke="#7d986c" stroke-width="1"/>
+      <path d="M18 12q3-6 9-5-2 5-9 5m29 5q5 0 7 7-5-1-7-7m-6 31q-1 6-8 7 2-6 8-7M8 31q-4-4 0-10 2 6 0 10" fill="#729069"/>
+      <use href="#violet-flower" x="23" y="1" width="13" height="13"/>
+      <use href="#violet-flower" x="38" y="6" width="12" height="12" style="--petal:#a981c1"/>
+      <use href="#violet-flower" x="46" y="21" width="13" height="13"/>
+      <use href="#violet-flower" x="43" y="37" width="12" height="12" style="--petal:#79519a"/>
+      <use href="#violet-flower" x="26" y="46" width="13" height="13"/>
+      <use href="#violet-flower" x="11" y="42" width="12" height="12" style="--petal:#ad83bc"/>
+      <use href="#violet-flower" x="2" y="29" width="13" height="13"/>
+      <use href="#violet-flower" x="5" y="12" width="12" height="12" style="--petal:#8058a7"/>
+    </symbol>
+  </svg>
+
+  <div class="shell">
+    <header class="masthead">
+      <h1><span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"/></svg></span>Мой планировщик</h1>
+      <button id="sound" class="sound" type="button" aria-pressed="false">
+        <svg class="icon" aria-hidden="true"><use href="#icon-water"/></svg>
+        <span>Звук воды</span>
+        <span id="sound-state" class="sound-state" aria-hidden="true">Выкл.</span>
+      </button>
+    </header>
+    <p id="sound-error" class="notice sound-error" role="status" hidden>Браузеру не удалось включить звук воды.</p>
+
+    <main class="planner">
+      <section class="calendar" aria-labelledby="month-heading">
+        <header class="calendar-heading">
+          <h2 id="month-heading" aria-live="polite"></h2>
+          <div class="navigation">
+            <button id="today" class="today-button" type="button">Сегодня</button>
+            <button id="previous" class="arrow-button" type="button" aria-label="Предыдущий месяц"><svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+            <button id="next" class="arrow-button next" type="button" aria-label="Следующий месяц"><svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+          </div>
+        </header>
+        <div class="weekdays" aria-hidden="true">
+          <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+        </div>
+        <div id="days" class="days" role="group" aria-label="Дни месяца"></div>
+      </section>
+
+      <section class="agenda" aria-labelledby="agenda-heading">
+        <header class="agenda-heading">
+          <div>
+            <h2 id="agenda-heading" tabindex="-1">План на день</h2>
+            <p aria-live="polite"><time id="selected-date"></time></p>
+          </div>
+          <p id="progress" class="progress" aria-live="polite" hidden></p>
+        </header>
+        <p id="storage-warning" class="notice" role="status" hidden></p>
+        <form id="task-form" class="task-form">
+          <label class="task-input">Задача
+            <input id="task-name" type="text" placeholder="Например, отправить отчёт" required maxlength="240">
+          </label>
+          <label class="time-input"><span class="time-caption">Время <span>(необязательно)</span></span>
+            <input id="task-time" type="text" inputmode="numeric" size="5" placeholder="ЧЧ:ММ" autocomplete="off">
+          </label>
+          <label>Повтор
+            <select id="task-repeat">
+              <option value="once">Без повтора</option>
+              <option value="weekly">Каждую неделю</option>
+              <option value="monthly">Каждый месяц</option>
+            </select>
+          </label>
+          <div id="repeat-fields" class="repeat-fields" hidden>
+            <label id="repeat-weekday-field">День недели
+              <select id="repeat-weekday">
+                <option value="1">Понедельник</option>
+                <option value="2">Вторник</option>
+                <option value="3">Среда</option>
+                <option value="4">Четверг</option>
+                <option value="5">Пятница</option>
+                <option value="6">Суббота</option>
+                <option value="7">Воскресенье</option>
+              </select>
+            </label>
+            <p aria-live="polite">Первое появление <time id="repeat-start"></time></p>
+            <p id="monthly-repeat-note" hidden>Если такого числа в месяце нет, задача появится в последний день месяца.</p>
+          </div>
+          <button class="add-button" type="submit"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>Добавить</button>
+        </form>
+        <form id="edit-form" class="task-form edit-form" aria-labelledby="edit-heading" hidden>
+          <h3 id="edit-heading">Редактировать задачу</h3>
+          <p id="edit-occurrence-note" hidden>Изменится только эта запись.</p>
+          <label class="task-input">Задача
+            <input id="edit-name" type="text" required maxlength="240">
+          </label>
+          <label class="time-input"><span class="time-caption">Время <span>(необязательно)</span></span>
+            <input id="edit-time" type="text" inputmode="numeric" size="5" placeholder="ЧЧ:ММ" autocomplete="off">
+          </label>
+          <label>Дата
+            <input id="edit-date" type="date" required min="0001-01-01" max="9999-12-31">
+          </label>
+          <div class="task-actions">
+            <button class="add-button" type="submit">Сохранить</button>
+            <button id="cancel-edit" class="secondary-button" type="button">Отмена</button>
+          </div>
+        </form>
+        <p id="empty-tasks" class="empty-tasks">На этот день пока нет задач.</p>
+        <ul id="task-list" class="task-list" aria-label="Задачи выбранного дня"></ul>
+        <dialog id="delete-dialog" class="confirmation-dialog" aria-labelledby="delete-heading">
+          <h3 id="delete-heading">Удалить задачу?</h3>
+          <p id="delete-name"></p>
+          <p id="stop-from" hidden>Повтор прекратится с даты <time id="stop-date"></time>.</p>
+          <form method="dialog" class="task-actions">
+            <button class="secondary-button" value="cancel" autofocus>Отмена</button>
+            <button id="confirm-task-action" class="add-button" value="delete">Удалить</button>
+          </form>
+        </dialog>
+      </section>
+      <details id="backup" class="backup">
+        <summary id="backup-toggle">Резервная копия</summary>
+        <p>Задачи хранятся в этом браузере. Чтобы перенести их в другой браузер, скачайте копию и откройте там этот файл через «Восстановить из файла».</p>
+        <div class="task-actions">
+          <button id="download-backup" class="secondary-button" type="button">Скачать копию</button>
+          <button id="restore-backup" class="secondary-button" type="button">Восстановить из файла</button>
+          <input id="backup-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p id="backup-status" role="status" aria-atomic="true"></p>
+        <dialog id="restore-dialog" class="confirmation-dialog" aria-labelledby="restore-title" aria-describedby="restore-description">
+          <h3 id="restore-title">Восстановить копию?</h3>
+          <p id="restore-description">Содержимое файла заменит все текущие задачи и повторы в этом браузере.</p>
+          <p id="restore-empty" hidden>Копия пустая. После замены список задач будет пуст.</p>
+          <form method="dialog" class="task-actions">
+            <button class="secondary-button" value="cancel" autofocus>Отмена</button>
+            <button class="add-button" value="replace">Заменить задачи</button>
+          </form>
+        </dialog>
+      </details>
+    </main>
+    <noscript><p class="notice">Включите JavaScript, чтобы пользоваться планировщиком.</p></noscript>
+  </div>
+</body>
+</html>

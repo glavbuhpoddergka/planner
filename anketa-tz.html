@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Анкета перед ТЗ планировщика</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #eeeff8;
+      color: #282139;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main { max-width: 48rem; margin: auto; padding: clamp(1rem, 5vw, 3rem); }
+    h1 { margin: 0; font: 700 clamp(2rem, 6vw, 3.2rem)/1.1 "Times New Roman", serif; }
+    header { margin-bottom: 1.75rem; }
+    fieldset {
+      min-width: 0;
+      margin: 0 0 1.25rem;
+      padding: 0.75rem 1rem 1rem;
+      border: 1px solid #c9c2df;
+      border-radius: 0.9rem;
+      background: #fcfbff;
+    }
+    legend { padding-inline: 0.35rem; font-weight: 700; }
+    .option { display: flex; gap: 0.6rem; align-items: baseline; padding-block: 0.25rem; cursor: pointer; }
+    input { margin: 0; flex: none; accent-color: #563b84; }
+    .recommendation { margin-inline-start: 0.35em; color: #563b84; font-weight: 600; }
+    .comment { display: block; margin-top: 0.65rem; }
+    textarea {
+      display: block;
+      width: 100%;
+      margin-top: 0.3rem;
+      padding: 0.55rem;
+      resize: vertical;
+      border: 1px solid #9184ab;
+      border-radius: 0.4rem;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+    }
+    button {
+      padding: 0.75rem 1.15rem;
+      border: 0;
+      border-radius: 0.6rem;
+      background: #563b84;
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    :focus-visible { outline: 3px solid #7552ac; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Анкета перед ТЗ планировщика</h1>
+      <p>Месяц целиком, план по нажатию на дату, фиалки вокруг сегодняшнего числа и водопад со звуком по кнопке уже согласованы. Выберите по одному варианту для оставшихся решений. Если нужен другой вариант, опишите его в комментарии. Ответы сохраняются в этом браузере. Когда закончите, скопируйте их кнопкой внизу и вставьте в чат.</p>
+      <p id="storage-warning" role="status" hidden>В этом браузере сейчас недоступно автосохранение. Скопируйте ответы перед закрытием страницы.</p>
+    </header>
+
+    <form id="questionnaire">
+      <div id="questions"></div>
+      <noscript>Для анкеты нужен JavaScript. Включите его в браузере и откройте страницу снова.</noscript>
+      <footer id="actions" hidden>
+        <button type="submit">Я ответил на всё</button>
+        <p id="copy-status" role="status"></p>
+        <label id="copy-fallback" hidden>
+          Ответы для ручного копирования
+          <textarea id="answer-text" rows="8" readonly></textarea>
+        </label>
+      </footer>
+    </form>
+  </main>
+
+  <script>
+    const questions = [
+      {
+        "id": "style",
+        "title": "Какое общее оформление вам ближе?",
+        "options": [
+          "Лесной водопад на фоне, светлая панель календаря, зелёные и сиреневые акценты",
+          "Ботанический стиль: светлый кремовый фон, акварельная панель с водопадом, мягкие фиолетовые тона",
+          "Горный пейзаж: прохладные голубые тона, водопад на фоне и чёткие контуры календаря"
+        ]
+      },
+      {
+        "id": "edit",
+        "title": "Когда нужна возможность изменить название, время или дату уже созданной задачи?",
+        "options": [
+          "Потом. Для первой версии достаточно добавить задачу, отметить выполнение или удалить её",
+          "В первой версии. Нужна кнопка «Редактировать» с возможностью изменить название, время и дату",
+          "Вне рамок. Достаточно добавлять и удалять задачи"
+        ]
+      },
+      {
+        "id": "delete",
+        "title": "Что должно происходить при удалении задачи?",
+        "options": [
+          "Сначала спросить «Удалить задачу?» и дать возможность отменить действие",
+          "Удалять сразу после нажатия на кнопку",
+          "Удалять сразу и на короткое время показывать кнопку «Вернуть»"
+        ]
+      },
+      {
+        "id": "recurrence",
+        "title": "Нужны ли повторяющиеся задачи, например отчёт каждую пятницу?",
+        "options": [
+          "Потом. В первой версии задачи можно добавлять вручную на конкретные даты",
+          "В первой версии. Нужен еженедельный повтор по выбранному дню",
+          "Вне рамок. Все задачи будут разовыми"
+        ]
+      },
+      {
+        "id": "backup",
+        "title": "Нужна ли резервная копия задач в файл, чтобы восстановить их при смене браузера?",
+        "options": [
+          "Потом. Для первой версии достаточно автосохранения в браузере",
+          "В первой версии. Нужны скачивание копии и восстановление из неё",
+          "Вне рамок. Достаточно хранить задачи в одном браузере"
+        ]
+      }
+    ];
+
+    const storageKey = 'planner-spec-questionnaire-v1';
+    const form = document.querySelector('#questionnaire');
+    const questionList = document.querySelector('#questions');
+    const storageWarning = document.querySelector('#storage-warning');
+    const status = document.querySelector('#copy-status');
+    const fallback = document.querySelector('#copy-fallback');
+    const answerText = document.querySelector('#answer-text');
+    const fields = new Map();
+    let savedAnswers = {};
+
+    try {
+      savedAnswers = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
+    } catch {
+      storageWarning.hidden = false;
+    }
+
+    for (const [index, question] of questions.entries()) {
+      const group = document.createElement('fieldset');
+      const title = (index + 1) + '. ' + question.title;
+      const legend = document.createElement('legend');
+      legend.textContent = title;
+      group.append(legend);
+
+      const saved = savedAnswers[question.id];
+      const radios = question.options.map((option, optionIndex) => {
+        const label = document.createElement('label');
+        label.className = 'option';
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = question.id;
+        radio.value = option;
+        radio.checked = saved?.choice === option;
+        const wording = document.createElement('span');
+        wording.textContent = option;
+        if (optionIndex === 0) {
+          const recommendation = document.createElement('span');
+          recommendation.className = 'recommendation';
+          recommendation.textContent = 'советую';
+          wording.append(recommendation);
+        }
+        label.append(radio, wording);
+        group.append(label);
+        return radio;
+      });
+
+      const commentLabel = document.createElement('label');
+      commentLabel.className = 'comment';
+      commentLabel.textContent = 'Комментарий';
+      const comment = document.createElement('textarea');
+      comment.rows = 2;
+      comment.value = typeof saved?.comment === 'string' ? saved.comment : '';
+      commentLabel.append(comment);
+      group.append(commentLabel);
+      questionList.append(group);
+      fields.set(question.id, { title, radios, comment });
+    }
+
+    function readAnswers() {
+      return Object.fromEntries(Array.from(fields, ([id, field]) => [
+        id,
+        {
+          choice: field.radios.find((radio) => radio.checked)?.value ?? '',
+          comment: field.comment.value,
+        },
+      ]));
+    }
+
+    function saveAnswers() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(readAnswers()));
+        storageWarning.hidden = true;
+      } catch {
+        storageWarning.hidden = false;
+      }
+    }
+
+    form.addEventListener('input', () => {
+      saveAnswers();
+      fallback.hidden = true;
+      status.textContent = '';
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      saveAnswers();
+      const answers = readAnswers();
+      const sections = Array.from(fields, ([id, field]) => {
+        const { choice, comment } = answers[id];
+        return [
+          field.title,
+          'Ответ: ' + (choice || 'вариант не выбран'),
+          ...(comment.trim() ? ['Комментарий: ' + comment.trim()] : []),
+        ].join('\n');
+      });
+      answerText.value = ['Ответы на анкету перед ТЗ планировщика', ...sections].join('\n\n');
+      fallback.hidden = true;
+
+      try {
+        await navigator.clipboard.writeText(answerText.value);
+        status.textContent = 'Ответы скопированы. Вставьте их в чат.';
+      } catch {
+        fallback.hidden = false;
+        answerText.focus();
+        answerText.select();
+        if (document.queryCommandSupported?.('copy') && document.execCommand('copy')) {
+          fallback.hidden = true;
+          document.querySelector('#actions button').focus();
+          status.textContent = 'Ответы скопированы. Вставьте их в чат.';
+        } else {
+          status.textContent = 'Выделенный текст можно скопировать вручную.';
+        }
+      }
+    });
+
+    document.querySelector('#actions').hidden = false;
+  </script>
+</body>
+</html>
